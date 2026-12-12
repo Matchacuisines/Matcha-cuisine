@@ -1,0 +1,102 @@
+
+/* Matcha Cuisine — reusable food cards */
+
+.food-card {
+  overflow: hidden;
+  border: 1px solid #dce8d7;
+  border-radius: 18px;
+  background: #fffdf7;
+  box-shadow: 0 5px 16px rgba(53, 83, 48, 0.08);
+  color: #304b35;
+}
+
+.food-card__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #edf3e8;
+}
+
+.food-card__content {
+  padding: 14px;
+}
+
+.food-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.food-card__tag {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e7f0df;
+  color: #35583b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.food-card__name {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.food-card__price {
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.food-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.food-card__add {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #52784d;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.food-card__favorite {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #dce8d7;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #52784d;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.food-card__add:focus-visible,
+.food-card__favorite:focus-visible {
+  outline: 3px solid #c5a34a;
+  outline-offset: 3px;
+}
+
+.food-card__add:disabled,
+.food-card__favorite:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .food-card {
+    transition: box-shadow 0.2s ease;
+  }
+
+  .food-card:hover {
+    box-shadow: 0 8px 22px rgba(53, 83, 48, 0.13);
+  }
+}
