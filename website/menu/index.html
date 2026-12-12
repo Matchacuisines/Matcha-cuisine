@@ -283,5 +283,16 @@
   <script src="/js/footer.js" defer></script>
   <script src="/js/food-card.js" defer></script>
   <script src="/js/cart.js" defer></script>
+  
+    <script>
+    document.addEventListener("matcha:cart-message", function (event) {
+      const message = document.getElementById("cart-message");
+
+      if (!message || !event.detail) return;
+
+      message.textContent = event.detail.message;
+      message.style.display = "block";
+    });
+  </script>
 </body>
 </html>
