@@ -1,0 +1,79 @@
+
+/* Matcha Cuisine — Reusable Error State */
+
+.matcha-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 28px 20px;
+  border: 1px solid #e5c7a4;
+  border-radius: 20px;
+  background: #fffaf0;
+  color: #294b35;
+  text-align: center;
+}
+
+.matcha-error__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #f7e8d6;
+  font-size: 24px;
+}
+
+.matcha-error__title {
+  margin: 0;
+  color: #294b35;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.matcha-error__message {
+  max-width: 34rem;
+  margin: 0;
+  color: #5e6d60;
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.matcha-error__retry {
+  min-height: 44px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #527b50;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.matcha-error__retry:hover {
+  background: #3e633e;
+}
+
+.matcha-error__retry:focus-visible {
+  outline: 3px solid #c49a43;
+  outline-offset: 3px;
+}
+
+.matcha-error__retry[hidden] {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .matcha-error {
+    padding: 24px 16px;
+    border-radius: 16px;
+  }
+
+  .matcha-error__title {
+    font-size: 1.1rem;
+  }
+}
