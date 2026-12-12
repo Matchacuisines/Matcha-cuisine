@@ -121,11 +121,32 @@
       const list = document.createElement("div");
       list.id = "matcha-cart-items";
 
+      
       const summary = document.createElement("p");
       summary.id = "matcha-cart-summary";
       summary.setAttribute("aria-live", "polite");
 
-      panel.append(title, list, summary);
+      const clearButton = document.createElement("button");
+      clearButton.type = "button";
+      clearButton.id = "matcha-clear-cart";
+      clearButton.textContent = "Clear Cart";
+      clearButton.style.cssText =
+        "min-height:44px; padding:0.7rem 1rem; " +
+        "border:1px solid #28563F; border-radius:0.85rem; " +
+        "background:#FFFDF7; color:#28563F; " +
+        "font:inherit; font-weight:700; cursor:pointer;";
+
+      clearButton.addEventListener("click", function () {
+        const result = window.MatchaCart.clearCart();
+
+        document.dispatchEvent(
+          new CustomEvent("matcha:cart-message", {
+            detail: result
+          })
+        );
+      });
+
+      panel.append(title, list, summary, clearButton);
 
       const search = document.querySelector(".menu-search");
       const main = document.querySelector("main");
