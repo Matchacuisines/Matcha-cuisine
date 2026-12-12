@@ -15,7 +15,7 @@
   if (
     !SUPABASE_PUBLISHABLE_KEY ||
     SUPABASE_PUBLISHABLE_KEY ===
-      "sb_publishable_ZJ93OE2_qjowDiV3sedK2w_E_Q2AObQ"
+"PASTE_YOUR_PUBLISHABLE_KEY_HERE"
   ) {
     console.error(
       "Matcha Cuisine: Supabase configuration is incomplete."
