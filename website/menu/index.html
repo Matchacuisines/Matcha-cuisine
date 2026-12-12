@@ -279,11 +279,15 @@
 
   <div data-site-footer></div>
 
-  <script src="/js/header.js" defer></script>
-  <script src="/js/footer.js" defer></script>
-  <script src="/js/food-card.js" defer></script>
-  <script src="/js/cart.js" defer></script>
-  
+<script src="/js/header.js" defer></script>
+<script src="/js/footer.js" defer></script>
+<script src="/js/food-card.js" defer></script>
+<script src="/js/cart.js" defer></script>
+
+<!-- Supabase library must load before our configuration -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/supabase.js"></script>
+
     <script>
     document.addEventListener("matcha:cart-message", function (event) {
       const message = document.getElementById("cart-message");
