@@ -1,4 +1,3 @@
-
 /* Matcha Cuisine — Supabase client configuration */
 
 (function () {
@@ -38,5 +37,26 @@
     SUPABASE_PUBLISHABLE_KEY
   );
 
+
   console.log("Matcha Cuisine: Supabase client initialized.");
+
+  // Read-only connection test for the existing menu_items table.
+  window.MatchaSupabase
+    .from("menu_items")
+    .select("id", { count: "exact", head: true })
+    .then(function ({ error, count }) {
+      if (error) {
+        console.error(
+          "Matcha Cuisine: Supabase connection test failed.",
+          error.message
+        );
+        return;
+      }
+
+      console.log(
+        "Matcha Cuisine: Supabase connection test succeeded.",
+        "Active menu item count:",
+        count
+      );
+    });
 })();
