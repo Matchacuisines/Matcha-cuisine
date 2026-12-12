@@ -1,5 +1,5 @@
 
-/* Matcha Cuisine — Step 10.02: session cart */
+/* Matcha Cuisine — Step 10.03: typed cart quantities */
 
 (function () {
   "use strict";
@@ -15,6 +15,21 @@
         isSeasonal: item.isSeasonal
       };
     });
+  }
+
+  function publishCart() {
+    const cart = getCart();
+
+    document.dispatchEvent(
+      new CustomEvent("matcha:cart-updated", {
+        detail: {
+          items: cart,
+          totalQuantity: cart.reduce(function (total, item) {
+            return total + item.quantity;
+          }, 0)
+        }
+      })
+    );
   }
 
   function addFood(food) {
@@ -44,23 +59,150 @@
       });
     }
 
-    const cart = getCart();
-
-    document.dispatchEvent(
-      new CustomEvent("matcha:cart-updated", {
-        detail: {
-          items: cart,
-          totalQuantity: cart.reduce(function (total, item) {
-            return total + item.quantity;
-          }, 0)
-        }
-      })
-    );
+    publishCart();
 
     return {
       ok: true,
       message: food.name + " added to your cart."
     };
+  }
+
+  function setQuantity(id, value) {
+    const item = items.get(String(id));
+    const quantity = Number(value);
+
+    if (!item) {
+      return {
+        ok: false,
+        message: "This cart item could not be found."
+      };
+    }
+
+    if (
+      value === "" ||
+      !Number.isInteger(quantity) ||
+      quantity < 0
+    ) {
+      return {
+        ok: false,
+        message: "Enter a whole number of 0 or more."
+      };
+    }
+
+    if (quantity === 0) {
+      items.delete(String(id));
+    } else {
+      item.quantity = quantity;
+    }
+
+    publishCart();
+
+    return {
+      ok: true,
+      message: quantity === 0
+        ? item.name + " removed from your cart."
+        : item.name + " quantity updated."
+    };
+  }
+
+  function renderCart() {
+    let panel = document.getElementById("matcha-cart");
+
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "matcha-cart";
+      panel.className = "menu-section";
+      panel.setAttribute("aria-labelledby", "matcha-cart-title");
+
+      const title = document.createElement("h2");
+      title.id = "matcha-cart-title";
+      title.textContent = "Your Cart";
+
+      const list = document.createElement("div");
+      list.id = "matcha-cart-items";
+
+      const summary = document.createElement("p");
+      summary.id = "matcha-cart-summary";
+      summary.setAttribute("aria-live", "polite");
+
+      panel.append(title, list, summary);
+
+      const search = document.querySelector(".menu-search");
+      const main = document.querySelector("main");
+
+      if (search && main) {
+        search.insertAdjacentElement("afterend", panel);
+      } else if (main) {
+        main.prepend(panel);
+      }
+    }
+
+    const list = document.getElementById("matcha-cart-items");
+    const summary = document.getElementById("matcha-cart-summary");
+
+    if (!list || !summary) return;
+
+    list.replaceChildren();
+
+    const cart = getCart();
+    const totalQuantity = cart.reduce(function (total, item) {
+      return total + item.quantity;
+    }, 0);
+
+    if (cart.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "Your cart is empty. Add food from the menu to begin.";
+      list.appendChild(empty);
+    } else {
+      cart.forEach(function (item) {
+        const row = document.createElement("div");
+        row.style.cssText =
+          "display:flex; flex-wrap:wrap; align-items:center; " +
+          "justify-content:space-between; gap:0.75rem; " +
+          "padding:0.75rem 0; border-bottom:1px solid #e5eadf;";
+
+        const name = document.createElement("label");
+        name.htmlFor = "cart-quantity-" + item.id;
+        name.textContent = item.name +
+          (item.isSeasonal ? " · Seasonal" : "");
+
+        const quantity = document.createElement("input");
+        quantity.id = "cart-quantity-" + item.id;
+        quantity.type = "number";
+        quantity.min = "0";
+        quantity.step = "1";
+        quantity.inputMode = "numeric";
+        quantity.value = String(item.quantity);
+        quantity.setAttribute(
+          "aria-label",
+          "Quantity for " + item.name
+        );
+        quantity.style.cssText =
+          "width:6rem; min-height:44px; padding:0.5rem; " +
+          "border:1px solid #b8d5a0; border-radius:0.75rem; " +
+          "font:inherit;";
+
+        quantity.addEventListener("change", function () {
+          const result = setQuantity(item.id, quantity.value);
+
+          document.dispatchEvent(
+            new CustomEvent("matcha:cart-message", {
+              detail: result
+            })
+          );
+
+          if (!result.ok) {
+            quantity.value = String(item.quantity);
+          }
+        });
+
+        row.append(name, quantity);
+        list.appendChild(row);
+      });
+    }
+
+    summary.textContent =
+      "Total items: " + totalQuantity;
   }
 
   document.addEventListener("matcha:add-to-cart", function (event) {
@@ -73,8 +215,13 @@
     );
   });
 
+  document.addEventListener("matcha:cart-updated", renderCart);
+
   window.MatchaCart = {
     getItems: getCart,
-    addFood: addFood
+    addFood: addFood,
+    setQuantity: setQuantity
   };
+
+  renderCart();
 })();
