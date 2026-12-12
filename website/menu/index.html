@@ -102,6 +102,61 @@
       border-radius: 1.25rem;
       background: white;
     }
+    
+    
+/* Menu search — Step 9.18 */
+.menu-search {
+  margin: 0 0 1.5rem;
+}
+
+.menu-search__label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--jade);
+  font-weight: 800;
+}
+
+.menu-search__field {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 52px;
+  padding: 0.7rem 1rem;
+  border: 1px solid rgba(40, 86, 63, 0.25);
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.menu-search__icon {
+  flex-shrink: 0;
+  font-size: 1.15rem;
+}
+
+.menu-search__input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.menu-search__field:focus-within {
+  outline: 3px solid rgba(184, 213, 160, 0.65);
+  outline-offset: 2px;
+}
+
+.menu-search__status {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.menu-search__status:empty {
+  display: none;
+}
+
 
     h2 {
       margin-top: 0;
@@ -157,6 +212,33 @@
         and find something lovely to enjoy with our community.
       </p>
     </header>
+    
+    
+<section class="menu-search" aria-label="Search the menu">
+  <label class="menu-search__label" for="menu-search-input">
+    Find your favourite 🍵
+  </label>
+
+  <div class="menu-search__field">
+    <span class="menu-search__icon" aria-hidden="true">⌕</span>
+    <input
+      class="menu-search__input"
+      id="menu-search-input"
+      type="search"
+      placeholder="Search our menu…"
+      autocomplete="off"
+      aria-describedby="menu-search-status"
+    >
+  </div>
+
+  <p
+    class="menu-search__status"
+    id="menu-search-status"
+    role="status"
+    aria-live="polite"
+  ></p>
+</section>
+
 
     <section class="menu-section" id="regular-menu"
       aria-labelledby="regular-menu-title">
