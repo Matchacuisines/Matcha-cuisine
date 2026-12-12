@@ -217,10 +217,39 @@
 
   document.addEventListener("matcha:cart-updated", renderCart);
 
+  function clearCart() {
+    if (items.size === 0) {
+      return {
+        ok: false,
+        message: "Your cart is already empty."
+      };
+    }
+
+    const confirmed = window.confirm(
+      "Are you sure you want to clear your entire cart? This cannot be undone."
+    );
+
+    if (!confirmed) {
+      return {
+        ok: false,
+        message: "Your cart was not cleared."
+      };
+    }
+
+    items.clear();
+    publishCart();
+
+    return {
+      ok: true,
+      message: "Your cart has been cleared."
+    };
+  }
+
   window.MatchaCart = {
     getItems: getCart,
     addFood: addFood,
-    setQuantity: setQuantity
+    setQuantity: setQuantity,
+    clearCart: clearCart
   };
 
   renderCart();
