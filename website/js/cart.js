@@ -1,4 +1,3 @@
-
 /* Matcha Cuisine — Draggable floating shopping bag */
 
 (function () {
@@ -178,11 +177,13 @@
   function getCart() {
     return Array.from(items.values()).map(function (item) {
       return {
-        id: item.id,
-        name: item.name,
-        quantity: item.quantity,
-        isSeasonal: item.isSeasonal
-      };
+  id: item.id,
+  name: item.name,
+  quantity: item.quantity,
+  isSeasonal: item.isSeasonal,
+  unitPrice: item.unitPrice,
+  lineTotal: item.unitPrice * item.quantity
+};
     });
   }
 
@@ -202,6 +203,19 @@
       })
     );
   }
+  
+  function provisionalTotal() {
+  return getCart().reduce(function (total, item) {
+    return total + item.lineTotal;
+  }, 0);
+}
+
+function formatBBC(amount) {
+  return "BBC " + amount.toLocaleString("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  });
+}
 
   function announce(result) {
     document.dispatchEvent(
@@ -216,6 +230,10 @@
       !food ||
       food.id === undefined ||
       food.id === null ||
+      food.price === undefined ||
+food.price === null ||
+!Number.isFinite(Number(food.price)) ||
+Number(food.price) < 0 ||
       !food.name
     ) {
       return {
@@ -231,11 +249,12 @@
       existing.quantity += 1;
     } else {
       items.set(id, {
-        id: id,
-        name: String(food.name),
-        quantity: 1,
-        isSeasonal: Boolean(food.isSeasonal)
-      });
+  id: id,
+  name: String(food.name),
+  quantity: 1,
+  isSeasonal: Boolean(food.isSeasonal),
+  unitPrice: Number(food.price)
+});
     }
 
     publishCart();
@@ -555,8 +574,9 @@
       });
     }
 
-    summary.textContent = "Total items: " + count;
-  }
+    summary.textContent =
+  "Total items: " + count +
+  " · Provisional total: " + formatBBC(provisionalTotal());
 
   document.addEventListener("matcha:add-to-cart", function (event) {
     const result = addFood(event.detail && event.detail.food);
