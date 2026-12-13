@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e8f2df">
+  <title>Discord Sign In | Matcha Cuisine</title>
+
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #294832;
+      background: #f5f7ef;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      display: grid;
+      place-items: center;
+    }
+
+    main {
+      width: 100%;
+      max-width: 430px;
+      padding: 34px 26px;
+      text-align: center;
+      background: #fff;
+      border: 1px solid #dce8d4;
+      border-radius: 24px;
+      box-shadow: 0 12px 36px #29483212;
+    }
+
+    .logo {
+      font-size: 48px;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 27px;
+    }
+
+    p {
+      line-height: 1.65;
+    }
+
+    .subtitle {
+      color: #58745b;
+      margin-bottom: 24px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 14px;
+      background: #426b48;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .message {
+      margin-top: 18px;
+      overflow-wrap: anywhere;
+    }
+
+    .error {
+      color: #a12e35;
+    }
+
+    .success {
+      color: #315e3b;
+    }
+
+    a {
+      color: #315e3b;
+      font-weight: 650;
+    }
+
+    .links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <div class="logo" aria-hidden="true">🍵</div>
+    <h1>Welcome to Matcha Cuisine</h1>
+
+    <p class="subtitle">
+      Sign in with Discord to access your profile and continue
+      toward checkout. You can browse the menu without signing in.
+    </p>
+
+    <button id="discord-login" type="button">
+      Sign in with Discord
+    </button>
+
+    <p
+      id="message"
+      class="message"
+      role="status"
+      aria-live="polite"
+      hidden
+    ></p>
+
+    <div class="links">
+      <a href="/menu/">Browse the menu</a>
+      <a href="/">Home</a>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/supabase.js"></script>
+  <script src="/js/auth.js"></script>
+
+  <script>
+    (async function () {
+      const button = document.getElementById("discord-login");
+      const message = document.getElementById("message");
+
+      function showMessage(text, type) {
+        message.textContent = text;
+        message.className = "message " + type;
+        message.hidden = false;
+      }
+
+      if (!window.MatchaAuth) {
+        button.disabled = true;
+        showMessage(
+          "Sign-in could not load. Please refresh the page or try again later.",
+          "error"
+        );
+        return;
+      }
+
+      const current = await window.MatchaAuth.getSession();
+
+      if (current.success && current.session) {
+        showMessage(
+          "You are already signed in. Opening your profile...",
+          "success"
+        );
+        window.location.replace("/profile/");
+        return;
+      }
+
+      button.addEventListener("click", async function () {
+        button.disabled = true;
+        button.textContent = "Connecting to Discord...";
+        message.hidden = true;
+
+        const result =
+          await window.MatchaAuth.signInWithDiscord();
+
+        if (!result.success) {
+          showMessage(
+            result.error || "Unable to start Discord sign-in. Please try again.",
+            "error"
+          );
+          button.disabled = false;
+          button.textContent = "Sign in with Discord";
+          return;
+        }
+
+        showMessage(
+          "Opening Discord sign-in...",
+          "success"
+        );
+      });
+    })();
+  </script>
+</body>
+</html>
