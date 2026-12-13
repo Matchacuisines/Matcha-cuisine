@@ -71,11 +71,11 @@
     renderItems(seasonalItems, seasonalGrid);
 
     regularSection.replaceChildren();
+
     const regularTitle = document.createElement("h2");
     regularTitle.id = "regular-menu-title";
     regularTitle.textContent = "Regular Menu";
-
-    regularSection.append(regularTitle);
+    regularSection.appendChild(regularTitle);
 
     if (regularItems.length) {
       regularSection.appendChild(regularGrid);
@@ -86,10 +86,10 @@
     }
 
     seasonalSection.replaceChildren();
+
     const seasonalTitle = document.createElement("h2");
     seasonalTitle.id = "seasonal-menu-title";
     seasonalTitle.textContent = "Seasonal Menu";
-
     seasonalSection.appendChild(seasonalTitle);
 
     if (seasonalItems.length) {
@@ -106,5 +106,9 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", loadMenu);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadMenu);
+  } else {
+    loadMenu();
+  }
 })();
