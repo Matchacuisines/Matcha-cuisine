@@ -252,7 +252,7 @@
           our matcha-inspired community.
         </p>
 <a class="button" href="/menu/">Order Now</a>
-<a class="button" href="/login/">Sign In</a>
+<a class="button" id="home-auth-button" href="/login/">Sign In</a>
       </div>
     </section>
 
@@ -306,10 +306,46 @@
 
 <div data-site-footer></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/supabase.js"></script>
+<script src="/js/auth.js"></script>
 <script src="/js/header.js" defer></script>
 <script src="/js/footer.js" defer></script>
 <script src="/js/loading.js" defer></script>
 <script src="/js/error.js" defer></script>
+<script>
+(function () {
+  "use strict";
+
+  const button = document.getElementById("home-auth-button");
+
+  if (!button || !window.MatchaAuth) return;
+
+  function updateButton(user) {
+    if (user) {
+      button.textContent = "My Profile";
+      button.href = "/profile/";
+    } else {
+      button.textContent = "Sign In";
+      button.href = "/login/";
+    }
+  }
+
+  window.MatchaAuth.getSession().then(function (result) {
+    if (result.success) {
+      updateButton(result.user);
+    }
+  });
+
+  try {
+    window.MatchaAuth.onAuthStateChange(function (state) {
+      updateButton(state.user);
+    });
+  } catch (error) {
+    console.error("Unable to update homepage sign-in button:", error);
+  }
+})();
+</script>
 <script src="/js/menu.js"></script>
 </body>
 </html>
