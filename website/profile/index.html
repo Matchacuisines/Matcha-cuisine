@@ -891,249 +891,355 @@
 <script src="/js/auth.js"></script>
 <script src="/js/profile.js"></script>
 
-  <script>
-    (() => {
-      "use strict";
 
-      const STORAGE_KEY = "matchaCuisineProfilePreviewV1";
-      const daysOfWeek = [
-        "Monday", "Tuesday", "Wednesday", "Thursday",
-        "Friday", "Saturday", "Sunday"
-      ];
+<script>
+  (() => {
+    "use strict";
 
-      const $ = (id) => document.getElementById(id);
-      const overlay = $("sheetOverlay");
-      const sheet = $("editSheet");
-      const form = $("profileForm");
-      const toast = $("toast");
-      let previousFocus = null;
-      let toastTimer = null;
+    const daysOfWeek = [
+      "Monday", "Tuesday", "Wednesday", "Thursday",
+      "Friday", "Saturday", "Sunday"
+    ];
 
-      const defaultProfile = {
-        preferredName: "",
-        robloxUsername: "",
-        timezone: "",
-        days: [],
-        startTime: "",
-        endTime: "",
-        availabilityNotes: "",
-        hideCompleted: false
-      };
+    const $ = id => document.getElementById(id);
+    const overlay = $("sheetOverlay");
+    const sheet = $("editSheet");
+    const form = $("profileForm");
+    const toast = $("toast");
 
-      function loadProfile() {
-        try {
-          const saved = localStorage.getItem(STORAGE_KEY);
-          if (!saved) return { ...defaultProfile };
+    const defaultProfile = {
+      preferredName: "",
+      robloxUsername: "",
+      timezone: "",
+      days: [],
+      startTime: "",
+      endTime: "",
+      availabilityNotes: "",
+      hideCompleted: false
+    };
 
-          const parsed = JSON.parse(saved);
-          return {
-            ...defaultProfile,
-            ...parsed,
-            days: Array.isArray(parsed.days)
-              ? parsed.days.filter(day => daysOfWeek.includes(day))
-              : []
-          };
-        } catch (error) {
-          console.warn("Could not load the local profile preview.", error);
-          return { ...defaultProfile };
-        }
+    let profile = { ...defaultProfile };
+    let currentUser = null;
+    let previousFocus = null;
+    let toastTimer = null;
+    let isSaving = false;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+
+      if (toastTimer) window.clearTimeout(toastTimer);
+
+      toastTimer = window.setTimeout(() => {
+        toast.classList.remove("show");
+      }, 3500);
+    }
+
+    function displayText(value, fallback = "Not set") {
+      return typeof value === "string" && value.trim()
+        ? value.trim()
+        : fallback;
+    }
+
+    function formatTime(value) {
+      if (!value || !/^\d{2}:\d{2}/.test(value)) {
+        return "Not set";
       }
 
-      let profile = loadProfile();
+      const [hours, minutes] = value.split(":").map(Number);
+      const date = new Date();
+      date.setHours(hours, minutes, 0, 0);
 
-      function formatTime(value) {
-        if (!value || !/^\d{2}:\d{2}$/.test(value)) return "Not set";
+      return new Intl.DateTimeFormat(undefined, {
+        hour: "numeric",
+        minute: "2-digit"
+      }).format(date);
+    }
 
-        const [hours, minutes] = value.split(":").map(Number);
-        const date = new Date();
-        date.setHours(hours, minutes, 0, 0);
+    function renderProfile() {
+      const preferred = displayText(
+        profile.preferredName,
+        currentUser ? "Matcha Member" : "Matcha Cuisine Guest"
+      );
 
-        return new Intl.DateTimeFormat(undefined, {
-          hour: "numeric",
-          minute: "2-digit"
-        }).format(date);
+      $("displayName").textContent = preferred;
+      $("viewPreferredName").textContent =
+        displayText(profile.preferredName);
+      $("viewRoblox").textContent =
+        displayText(profile.robloxUsername);
+      $("viewTimezone").textContent =
+        displayText(profile.timezone);
+      $("viewStartTime").textContent =
+        formatTime(profile.startTime);
+      $("viewEndTime").textContent =
+        formatTime(profile.endTime);
+      $("viewNotes").textContent =
+        displayText(profile.availabilityNotes, "No notes added.");
+
+      $("dayCount").textContent = String(profile.days.length);
+      $("viewDays").replaceChildren();
+
+      if (!profile.days.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty-text";
+        empty.textContent = currentUser
+          ? "Add your available days in Edit Profile."
+          : "Sign in to add your availability.";
+        $("viewDays").appendChild(empty);
+      } else {
+        daysOfWeek
+          .filter(day => profile.days.includes(day))
+          .forEach(day => {
+            const pill = document.createElement("span");
+            pill.className = "day-pill";
+            pill.textContent = day;
+            $("viewDays").appendChild(pill);
+          });
       }
 
-      function displayText(value, fallback = "Not set") {
-        return typeof value === "string" && value.trim()
-          ? value.trim()
-          : fallback;
-      }
+      $("viewVisibility").textContent = profile.hideCompleted
+        ? "Completed orders are hidden from your normal order-history view."
+        : "Completed orders appear in your normal order history.";
 
-      function renderProfile() {
-        const preferred = displayText(profile.preferredName, "Matcha Member");
-        $("displayName").textContent = preferred;
-        $("viewPreferredName").textContent =
-          displayText(profile.preferredName);
-        $("viewRoblox").textContent =
-          displayText(profile.robloxUsername);
-        $("viewTimezone").textContent =
-          displayText(profile.timezone);
-        $("viewStartTime").textContent = formatTime(profile.startTime);
-        $("viewEndTime").textContent = formatTime(profile.endTime);
-        $("viewNotes").textContent =
-          displayText(profile.availabilityNotes, "No notes added.");
+      $("visibilitySymbol").textContent =
+        profile.hideCompleted ? "◉" : "♡";
 
-        $("dayCount").textContent = String(profile.days.length);
-        $("viewDays").replaceChildren();
+      $("discordHandle").textContent = currentUser
+        ? "@" + currentUser.discordUsername
+        : "Sign in with Discord to manage your profile";
 
-        if (!profile.days.length) {
-          const empty = document.createElement("p");
-          empty.className = "empty-text";
-          empty.textContent = "Add your available days in Edit Profile.";
-          $("viewDays").appendChild(empty);
+      $("membershipChip").textContent =
+        "✧ Membership not verified";
+
+      $("viewMembership").textContent = currentUser
+        ? "Awaiting verified Discord role integration"
+        : "Sign in required";
+
+      $("editDiscord").textContent = currentUser
+        ? currentUser.discordUsername
+        : "Sign in with Discord to continue";
+
+      $("editMembership").textContent =
+        "Not verified yet — Discord role verification is not connected.";
+
+      $("openEditor").textContent = currentUser
+        ? "✎ Edit Profile"
+        : "Sign in to Edit";
+
+      const notice = document.querySelector(".notice");
+      notice.textContent = currentUser
+        ? "Your profile is connected to your signed-in account. Changes are saved to Supabase when you tap Save Changes. Membership verification and live order statistics are not connected yet."
+        : "You can browse this profile page while signed out. Sign in with Discord to load and save your own profile. Membership verification and live order statistics are not connected yet.";
+    }
+
+    function fillForm() {
+      $("preferredName").value = profile.preferredName;
+      $("robloxUsername").value = profile.robloxUsername;
+      $("timezone").value = profile.timezone;
+      $("startTime").value = profile.startTime;
+      $("endTime").value = profile.endTime;
+      $("availabilityNotes").value = profile.availabilityNotes;
+      $("hideCompleted").checked = profile.hideCompleted;
+
+      form.querySelectorAll('input[name="days"]').forEach(input => {
+        input.checked = profile.days.includes(input.value);
+      });
+    }
+
+    function openEditor() {
+      if (!currentUser) {
+        if (window.MatchaAuth &&
+            typeof window.MatchaAuth.signInWithDiscord === "function") {
+          window.MatchaAuth.signInWithDiscord();
         } else {
-          daysOfWeek
-            .filter(day => profile.days.includes(day))
-            .forEach(day => {
-              const pill = document.createElement("span");
-              pill.className = "day-pill";
-              pill.textContent = day;
-              $("viewDays").appendChild(pill);
-            });
+          showToast("Sign-in is unavailable. Please refresh and try again.");
         }
-
-        $("viewVisibility").textContent = profile.hideCompleted
-          ? "Completed orders are hidden from your normal order-history view."
-          : "Completed orders appear in your normal order history.";
-
-        $("visibilitySymbol").textContent =
-          profile.hideCompleted ? "◉" : "♡";
+        return;
       }
 
-      function fillForm() {
-        $("preferredName").value = profile.preferredName;
-        $("robloxUsername").value = profile.robloxUsername;
-        $("timezone").value = profile.timezone;
-        $("startTime").value = profile.startTime;
-        $("endTime").value = profile.endTime;
-        $("availabilityNotes").value = profile.availabilityNotes;
-        $("hideCompleted").checked = profile.hideCompleted;
+      previousFocus = document.activeElement;
+      fillForm();
 
-        form.querySelectorAll('input[name="days"]').forEach(input => {
-          input.checked = profile.days.includes(input.value);
-        });
+      overlay.classList.add("open");
+      overlay.setAttribute("aria-hidden", "false");
+      document.body.classList.add("sheet-open");
+
+      window.setTimeout(() => $("preferredName").focus(), 80);
+    }
+
+    function closeEditor() {
+      overlay.classList.remove("open");
+      overlay.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("sheet-open");
+
+      if (previousFocus && typeof previousFocus.focus === "function") {
+        previousFocus.focus();
+      }
+    }
+
+    async function refreshProfile() {
+      const supabase = window.MatchaSupabase;
+
+      if (!supabase || !window.MatchaProfileSync) {
+        showToast("Profile connection unavailable. Please refresh the page.");
+        return;
       }
 
-      function openEditor() {
-        previousFocus = document.activeElement;
-        fillForm();
+      const { data, error } = await supabase.auth.getSession();
 
-        overlay.classList.add("open");
-        overlay.setAttribute("aria-hidden", "false");
-        document.body.classList.add("sheet-open");
-
-        window.setTimeout(() => $("preferredName").focus(), 80);
+      if (error) {
+        console.error("Could not read sign-in session:", error.message);
+        currentUser = null;
+        profile = { ...defaultProfile };
+        renderProfile();
+        return;
       }
 
-      function closeEditor() {
-        overlay.classList.remove("open");
-        overlay.setAttribute("aria-hidden", "true");
-        document.body.classList.remove("sheet-open");
+      const user = data.session?.user;
 
-        if (previousFocus && typeof previousFocus.focus === "function") {
-          previousFocus.focus();
-        }
+      if (!user) {
+        currentUser = null;
+        profile = { ...defaultProfile };
+        renderProfile();
+        return;
       }
 
-      function showToast(message) {
-        toast.textContent = message;
-        toast.classList.add("show");
+      try {
+        const result = await window.MatchaProfileSync.loadProfile();
 
-        if (toastTimer) window.clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => {
-          toast.classList.remove("show");
-        }, 3000);
-      }
-
-      $("openEditor").addEventListener("click", openEditor);
-      $("closeEditor").addEventListener("click", closeEditor);
-      $("cancelEditor").addEventListener("click", closeEditor);
-
-      overlay.addEventListener("click", event => {
-        if (event.target === overlay) closeEditor();
-      });
-
-      document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && overlay.classList.contains("open")) {
-          closeEditor();
-        }
-
-        if (event.key === "Tab" && overlay.classList.contains("open")) {
-          const focusable = sheet.querySelectorAll(
-            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
-          );
-
-          if (!focusable.length) return;
-
-          const first = focusable[0];
-          const last = focusable[focusable.length - 1];
-
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-          }
-        }
-      });
-
-      form.addEventListener("submit", event => {
-        event.preventDefault();
-
-        const startTime = $("startTime").value;
-        const endTime = $("endTime").value;
-
-        if (startTime && endTime && startTime === endTime) {
-          showToast("Choose different start and end times.");
-          $("endTime").focus();
-          return;
-        }
-
-        const days = Array.from(
-          form.querySelectorAll('input[name="days"]:checked')
-        ).map(input => input.value);
-
-        const updatedProfile = {
-          preferredName: $("preferredName").value.trim(),
-          robloxUsername: $("robloxUsername").value.trim(),
-          timezone: $("timezone").value,
-          days,
-          startTime,
-          endTime,
-          availabilityNotes: $("availabilityNotes").value.trim(),
-          hideCompleted: $("hideCompleted").checked
+        currentUser = result.user;
+        profile = {
+          ...defaultProfile,
+          ...result.profile,
+          days: Array.isArray(result.profile.days)
+            ? result.profile.days.filter(day => daysOfWeek.includes(day))
+            : []
         };
 
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedProfile));
-          profile = updatedProfile;
-          renderProfile();
-          closeEditor();
-          showToast("Profile preview saved on this device 🍵");
-        } catch (error) {
-          console.error("Could not save the local profile preview.", error);
-          showToast("Could not save. Check your browser storage settings.");
+        renderProfile();
+      } catch (error) {
+        console.error("Profile loading failed:", error);
+        currentUser = {
+          discordUsername:
+            user.user_metadata?.full_name ||
+            user.user_metadata?.name ||
+            user.user_metadata?.preferred_username ||
+            user.email ||
+            "Discord member"
+        };
+        profile = { ...defaultProfile };
+        renderProfile();
+        showToast(error.message || "Could not load your profile.");
+      }
+    }
+
+    $("openEditor").addEventListener("click", openEditor);
+    $("closeEditor").addEventListener("click", closeEditor);
+    $("cancelEditor").addEventListener("click", closeEditor);
+
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) closeEditor();
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && overlay.classList.contains("open")) {
+        closeEditor();
+      }
+
+      if (event.key === "Tab" && overlay.classList.contains("open")) {
+        const focusable = sheet.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
+        );
+
+        if (!focusable.length) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
         }
+      }
+    });
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      if (!currentUser) {
+        showToast("Please sign in with Discord before saving.");
+        return;
+      }
+
+      if (isSaving) return;
+
+      const startTime = $("startTime").value;
+      const endTime = $("endTime").value;
+
+      if (startTime && endTime && startTime === endTime) {
+        showToast("Choose different start and end times.");
+        $("endTime").focus();
+        return;
+      }
+
+      const updatedProfile = {
+        preferredName: $("preferredName").value.trim(),
+        robloxUsername: $("robloxUsername").value.trim(),
+        timezone: $("timezone").value,
+        days: Array.from(
+          form.querySelectorAll('input[name="days"]:checked')
+        ).map(input => input.value),
+        startTime,
+        endTime,
+        availabilityNotes: $("availabilityNotes").value.trim(),
+        hideCompleted: $("hideCompleted").checked
+      };
+
+      isSaving = true;
+      $("saveProfile").disabled = true;
+      $("saveProfile").textContent = "Saving…";
+
+      try {
+        await window.MatchaProfileSync.saveProfile(updatedProfile);
+        profile = updatedProfile;
+        renderProfile();
+        closeEditor();
+        showToast("Your profile was saved to Supabase 🍵");
+      } catch (error) {
+        console.error("Profile save failed:", error);
+        showToast(error.message || "Could not save your profile.");
+      } finally {
+        isSaving = false;
+        $("saveProfile").disabled = false;
+        $("saveProfile").textContent = "Save Changes";
+      }
+    });
+
+    renderProfile();
+    refreshProfile();
+
+    if (window.MatchaSupabase) {
+      window.MatchaSupabase.auth.onAuthStateChange(() => {
+        window.setTimeout(refreshProfile, 0);
       });
+    }
 
-      renderProfile();
-
-      // Load the shared footer if a footer component exists.
-      fetch("/components/footer.html")
-        .then(response => {
-          if (!response.ok) throw new Error("Footer component not available.");
-          return response.text();
-        })
-        .then(html => {
-          const container = document.querySelector("[data-site-footer]");
-          if (container) container.innerHTML = html;
-        })
-        .catch(() => {
-          // The profile remains usable if the shared footer is unavailable.
-        });
-    })();
-  </script>
+    fetch("/components/footer.html")
+      .then(response => {
+        if (!response.ok) throw new Error("Footer unavailable.");
+        return response.text();
+      })
+      .then(html => {
+        const container = document.querySelector("[data-site-footer]");
+        if (container) container.innerHTML = html;
+      })
+      .catch(() => {
+        // The profile remains usable if the footer cannot be loaded.
+      });
+  })();
+</script>
 </body>
 </html>
