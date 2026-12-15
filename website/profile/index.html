@@ -24,6 +24,33 @@
       --shadow: 0 12px 38px rgba(42, 67, 45, .10);
     }
 
+/* Keep the profile hidden until authentication is checked. */
+body.auth-pending main.page {
+  display: none;
+}
+
+body.auth-pending #profileSignIn {
+  display: flex !important;
+}
+
+/* Signed-out visitors see the sign-in screen only. */
+body.signed-out main.page {
+  display: none;
+}
+
+body.signed-out #profileSignIn {
+  display: flex !important;
+}
+
+/* Signed-in customers see their profile only. */
+body.signed-in #profileSignIn {
+  display: none !important;
+}
+
+body.signed-in main.page {
+  display: block;
+}
+
     * { box-sizing: border-box; }
 
     body {
