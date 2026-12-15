@@ -1116,34 +1116,45 @@ body.signed-in main.page {
       }
     }
 
+
     async function refreshProfile() {
       const supabase = window.MatchaSupabase;
+      const signInMessage = $("profileSignInMessage");
+
+      function setAuthState(state) {
+        document.body.classList.remove(
+          "auth-pending", "signed-in", "signed-out"
+        );
+        document.body.classList.add(state);
+      }
 
       if (!supabase || !window.MatchaProfileSync) {
-        showToast("Profile connection unavailable. Please refresh the page.");
-        return;
-      }
-
-      const { data, error } = await supabase.auth.getSession();
-
-      if (error) {
-        console.error("Could not read sign-in session:", error.message);
         currentUser = null;
         profile = { ...defaultProfile };
+        setAuthState("signed-out");
         renderProfile();
-        return;
-      }
-
-      const user = data.session?.user;
-
-      if (!user) {
-        currentUser = null;
-        profile = { ...defaultProfile };
-        renderProfile();
+        signInMessage.textContent =
+          "Sign-in is temporarily unavailable. Please refresh and try again.";
         return;
       }
 
       try {
+        const { data, error } = await supabase.auth.getSession();
+
+        if (error) throw error;
+
+        const user = data.session?.user;
+
+        if (!user) {
+          currentUser = null;
+          profile = { ...defaultProfile };
+          closeEditor();
+          setAuthState("signed-out");
+          renderProfile();
+          signInMessage.textContent = "";
+          return;
+        }
+
         const result = await window.MatchaProfileSync.loadProfile();
 
         currentUser = result.user;
@@ -1151,26 +1162,50 @@ body.signed-in main.page {
           ...defaultProfile,
           ...result.profile,
           days: Array.isArray(result.profile.days)
-            ? result.profile.days.filter(day => daysOfWeek.includes(day))
+            ? result.profile.days.filter(day =>
+                daysOfWeek.includes(day)
+              )
             : []
         };
 
+        setAuthState("signed-in");
         renderProfile();
+        signInMessage.textContent = "";
       } catch (error) {
         console.error("Profile loading failed:", error);
-        currentUser = {
-          discordUsername:
-            user.user_metadata?.full_name ||
-            user.user_metadata?.name ||
-            user.user_metadata?.preferred_username ||
-            user.email ||
-            "Discord member"
-        };
+        currentUser = null;
         profile = { ...defaultProfile };
+        closeEditor();
+        setAuthState("signed-out");
         renderProfile();
-        showToast(error.message || "Could not load your profile.");
+        signInMessage.textContent =
+          "We couldn't load your profile. Please try signing in again.";
       }
     }
+
+    $("profileSignInButton").addEventListener("click", async () => {
+      const button = $("profileSignInButton");
+      const message = $("profileSignInMessage");
+
+      if (!window.MatchaAuth ||
+          typeof window.MatchaAuth.signInWithDiscord !== "function") {
+        message.textContent =
+          "Sign-in is unavailable. Please refresh and try again.";
+        return;
+      }
+
+      button.disabled = true;
+      message.textContent = "Connecting to Discord…";
+
+      try {
+        await window.MatchaAuth.signInWithDiscord();
+      } catch (error) {
+        console.error("Discord sign-in failed:", error);
+        message.textContent =
+          "Sign-in failed. Please try again.";
+        button.disabled = false;
+      }
+    });
 
     $("openEditor").addEventListener("click", openEditor);
     $("closeEditor").addEventListener("click", closeEditor);
