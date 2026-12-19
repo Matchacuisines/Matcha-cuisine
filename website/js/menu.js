@@ -1,4 +1,3 @@
-
 /* Matcha Cuisine — Load menu items and manage customer favorites */
 
 (function () {
