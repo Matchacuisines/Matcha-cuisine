@@ -1245,7 +1245,13 @@ list.appendChild(item);
   }
 }
 
-    async function refreshProfile() {
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    loadCustomerFavorites();
+  }
+});
+
+async function refreshProfile() {
       const supabase = window.MatchaSupabase;
       const signInMessage = $("profileSignInMessage");
 
