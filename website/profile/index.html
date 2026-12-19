@@ -1223,10 +1223,10 @@ async function loadCustomerFavorites() {
         currentUser = null;
         profile = { ...defaultProfile };
         setAuthState("signed-out");
-        renderProfile();
-        signInMessage.textContent =
-          "Sign-in is temporarily unavailable. Please refresh and try again.";
-        return;
+renderProfile();
+await loadCustomerFavorites();
+signInMessage.textContent = "";
+return;
       }
 
       try {
@@ -1260,8 +1260,9 @@ async function loadCustomerFavorites() {
         };
 
         setAuthState("signed-in");
-        renderProfile();
-        signInMessage.textContent = "";
+renderProfile();
+await loadCustomerFavorites();
+signInMessage.textContent = "";
       } catch (error) {
         console.error("Profile loading failed:", error);
         currentUser = null;
