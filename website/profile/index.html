@@ -1194,9 +1194,46 @@ async function loadCustomerFavorites() {
         ? "Price unavailable"
         : `Current menu price: ${currentPrice}`;
 
-      details.append(name, price);
-      item.append(symbol, details);
-      list.appendChild(item);
+      const removeButton = document.createElement("button");
+removeButton.type = "button";
+removeButton.className = "secondary-button";
+removeButton.textContent = "Remove";
+removeButton.setAttribute(
+  "aria-label",
+  `Remove ${food.name} from favorites`
+);
+
+removeButton.addEventListener("click", async () => {
+  removeButton.disabled = true;
+  removeButton.textContent = "Removing…";
+
+  try {
+    const result = await window.MatchaFavorites.removeFavorite(
+      favorite.menu_item_id
+    );
+
+    if (result === false) {
+      throw new Error("Could not remove favorite.");
+    }
+
+    item.remove();
+
+    if (!list.children.length) {
+      status.textContent =
+        "You haven't saved any favorite foods yet. Visit the menu to add some! 🍵";
+    }
+  } catch (error) {
+    console.error("Could not remove favorite:", error);
+    removeButton.disabled = false;
+    removeButton.textContent = "Remove";
+    status.textContent =
+      "Couldn't remove that favorite. Please try again.";
+  }
+});
+
+details.append(name, price);
+item.append(symbol, details, removeButton);
+list.appendChild(item);
     });
 
     if (!list.children.length) {
