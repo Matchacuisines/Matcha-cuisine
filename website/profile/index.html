@@ -1130,6 +1130,83 @@ body.signed-in main.page {
       }
     }
 
+async function loadCustomerFavorites() {
+  const status = document.getElementById("customerFavoritesStatus");
+  const list = document.getElementById("customerFavoritesList");
+
+  if (!status || !list) return;
+
+  list.replaceChildren();
+
+  if (!currentUser) {
+    status.textContent = "Sign in to view your favorite foods.";
+    return;
+  }
+
+  if (!window.MatchaFavorites ||
+      typeof window.MatchaFavorites.getFavorites !== "function") {
+    status.textContent = "Favorites are temporarily unavailable. Please refresh.";
+    return;
+  }
+
+  status.textContent = "Loading your favorite foods…";
+
+  try {
+    const favorites = await window.MatchaFavorites.getFavorites();
+
+    list.replaceChildren();
+
+    if (!favorites || favorites.length === 0) {
+      status.textContent = "You haven't saved any favorite foods yet. Visit the menu to add some! 🍵";
+      return;
+    }
+
+    status.textContent = "";
+
+    favorites.forEach(favorite => {
+      const food = favorite.menu_items;
+
+      if (!food) return;
+
+      const item = document.createElement("div");
+      item.className = "preference-row";
+      item.style.marginTop = "12px";
+
+      const symbol = document.createElement("span");
+      symbol.className = "preference-symbol";
+      symbol.textContent = "♡";
+
+      const details = document.createElement("div");
+
+      const name = document.createElement("div");
+      name.className = "detail-value";
+      name.textContent = food.name;
+
+      const price = document.createElement("p");
+      price.className = "empty-text";
+      price.style.marginTop = "4px";
+
+      const currentPrice = food.is_seasonal
+        ? food.in_season_price
+        : food.off_season_price;
+
+      price.textContent = currentPrice == null
+        ? "Price unavailable"
+        : `Current menu price: ${currentPrice}`;
+
+      details.append(name, price);
+      item.append(symbol, details);
+      list.appendChild(item);
+    });
+
+    if (!list.children.length) {
+      status.textContent = "Your saved favorites couldn't be displayed.";
+    }
+  } catch (error) {
+    console.error("Could not load customer favorites:", error);
+    status.textContent = "Couldn't load your favorites. Please refresh and try again.";
+  }
+}
 
     async function refreshProfile() {
       const supabase = window.MatchaSupabase;
